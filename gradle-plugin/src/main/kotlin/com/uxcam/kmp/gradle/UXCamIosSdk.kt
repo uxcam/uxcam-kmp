@@ -1,13 +1,15 @@
 package com.uxcam.kmp.gradle
 
 /**
- * Native UXCam iOS SDK compatibility facts shared by the CocoaPods and SwiftPM delivery paths.
+ * Native UXCam iOS SDK facts. The SDK is delivered only via Swift Package Manager
+ * (https://github.com/uxcam/uxcam-ios).
  */
 internal object UXCamIosSdk {
-    // Kotlin/Native 2.4 frameworks in this project are built with an iOS 15 floor. Keep every
-    // delivery path on the same minimum instead of advertising iOS 12 for CocoaPods while the
-    // produced KMP framework itself requires iOS 15.
+    // uxcam-ios 3.12.0+ and the Kotlin/Native 2.4 frameworks in this project both require iOS 15.
     const val MIN_IOS_DEPLOYMENT_TARGET = "15.0"
+
+    // Last uxcam-kmp release whose Gradle plugin added the `UXCam` CocoaPod for Kotlin CocoaPods builds.
+    const val LAST_COCOAPODS_RELEASE = "1.0.1"
 }
 
 /**

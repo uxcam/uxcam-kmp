@@ -9,10 +9,10 @@ androidTargetSdk = "35"
 # Consumed by the library build, and code-generated into the Gradle plugin (see gradle-plugin/build.gradle.kts).
 uxcamKmp = "1.0.1"
 uxcamAndroid = "3.11.3"
-uxcamIos = "3.11.1"
+uxcamIos = "3.12.0"
 # SHA-256 of UXCam.xcframework.zip for uxcamIos — verified at download time (see uxcam-kmp/build.gradle.kts).
 # Matches the checksum upstream declares in uxcam-ios/Package.swift for the same release asset.
-uxcamIosChecksum = "9848903f64b7bbdfbd9caf7c29b3ac04d66c1a9c1c58719ad9a63f40e56137cb"
+uxcamIosChecksum = "b123fd0749866210f69de633272e2ab3a57d24ddf194d9741fe3df45d50c9c93"
 
 coreKtx = "1.13.1"
 lifecycle = "2.8.7"
