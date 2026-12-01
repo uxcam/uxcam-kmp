@@ -1,7 +1,10 @@
 package com.uxcam.kmp.gradle
 
 import org.gradle.api.internal.project.ProjectInternal
+import org.gradle.api.plugins.ExtensionAware
 import org.gradle.testfixtures.ProjectBuilder
+import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
+import org.jetbrains.kotlin.gradle.plugin.cocoapods.CocoapodsExtension
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -68,5 +71,27 @@ class UXCamKmpPluginTest {
             .flatMap { it.dependencies }
             .filter { it.group == "com.uxcam" }
         assertTrue(uxcamDependencies.isEmpty(), "expected no dependency wiring, got $uxcamDependencies")
+    }
+
+    // --- iOS native SDK: Swift Package Manager only ---
+
+    @Test
+    fun `kotlin cocoapods build gets no UXCam pod`() {
+        val project = ProjectBuilder.builder().build()
+        project.pluginManager.apply("org.jetbrains.kotlin.multiplatform")
+        project.pluginManager.apply("org.jetbrains.kotlin.native.cocoapods")
+        project.pluginManager.apply(UXCamKmpPlugin::class.java)
+        val kotlin = project.extensions.getByType(KotlinMultiplatformExtension::class.java)
+        kotlin.iosArm64()
+        (project as ProjectInternal).evaluate()
+
+        val cocoapods = (kotlin as ExtensionAware).extensions.getByType(CocoapodsExtension::class.java)
+        assertTrue(cocoapods.pods.isEmpty(), "expected no pods, got ${cocoapods.pods.names}")
+    }
+
+    @Test
+    fun `iOS deployment target and last CocoaPods release are pinned`() {
+        assertEquals("15.0", UXCamIosSdk.MIN_IOS_DEPLOYMENT_TARGET)
+        assertEquals("1.0.1", UXCamIosSdk.LAST_COCOAPODS_RELEASE)
     }
 }

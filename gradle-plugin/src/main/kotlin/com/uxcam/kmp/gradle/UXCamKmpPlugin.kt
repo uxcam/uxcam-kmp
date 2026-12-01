@@ -10,9 +10,7 @@ import org.jetbrains.kotlin.gradle.plugin.cocoapods.CocoapodsExtension
 import org.jetbrains.kotlin.gradle.plugin.getKotlinPluginVersion
 import org.jetbrains.kotlin.gradle.plugin.mpp.Framework
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
-import org.jetbrains.kotlin.gradle.plugin.mpp.TestExecutable
 import org.jetbrains.kotlin.konan.target.Family
-import org.jetbrains.kotlin.konan.target.HostManager
 
 abstract class UXCamKmpExtension {
     /**
@@ -38,7 +36,8 @@ abstract class UXCamKmpExtension {
 
     /**
      * Log a reminder to link the native UXCam iOS SDK in Xcode (SwiftPM) when this module builds
-     * iOS targets without the CocoaPods plugin. Defaults to `true`.
+     * iOS targets. With the Kotlin CocoaPods plugin applied the reminder is a warning, because
+     * the plugin no longer adds a `UXCam` pod. Defaults to `true`.
      */
     abstract val iosLinkReminder: Property<Boolean>
 
@@ -62,10 +61,11 @@ private val COMPOSE_PLUGIN_IDS = listOf(
  * Adds the KMP library dependency and uses the standard native dependency boundary:
  *
  *  - Android receives the UXCam Android SDK transitively from `uxcam-kmp`.
- *  - A Kotlin CocoaPods build receives a link-only `UXCam` pod.
- *  - A SwiftPM app links `uxcam-ios` directly in Xcode; the KMP framework stays static and
- *    leaves native SDK symbols for that final app link (a reminder is logged — see
- *    [UXCamKmpExtension.iosLinkReminder]).
+ *  - iOS apps link `uxcam-ios` directly in Xcode via Swift Package Manager; the KMP framework
+ *    stays static and leaves native SDK symbols for that final app link (a reminder is logged —
+ *    see [UXCamKmpExtension.iosLinkReminder]). This is the only supported iOS path: the plugin
+ *    no longer adds a `UXCam` CocoaPod for Kotlin CocoaPods builds (last done in the release
+ *    named by [UXCamIosSdk.LAST_COCOAPODS_RELEASE]).
  *
  * The plugin never downloads, rewrites, or merges Apple frameworks.
  */
@@ -94,29 +94,7 @@ class UXCamKmpPlugin : Plugin<Project> {
             )
             log.info("[uxcam-kmp] added com.uxcam:uxcam-kmp to commonMain")
 
-            pm.withPlugin(COCOAPODS_PLUGIN_ID) {
-                if (!HostManager.hostIsMac) return@withPlugin
-                val cocoapods = (kotlin as ExtensionAware)
-                    .extensions.getByType(CocoapodsExtension::class.java)
-                if (cocoapods.pods.findByName(UXCAM_POD_NAME) == null) {
-                    cocoapods.pod(UXCAM_POD_NAME) {
-                        version = UXCamVersions.UXCAM_IOS
-                        linkOnly = true
-                        extraOpts = extraOpts + listOf("-compiler-option", "-fmodules")
-                    }
-                }
-                val current = cocoapods.ios.deploymentTarget
-                if (current == null ||
-                    compareVersions(current, UXCamIosSdk.MIN_IOS_DEPLOYMENT_TARGET) < 0
-                ) {
-                    cocoapods.ios.deploymentTarget = UXCamIosSdk.MIN_IOS_DEPLOYMENT_TARGET
-                }
-                kotlin.addSwiftCompatLibrarySearchPath(project)
-                kotlin.warnOnDynamicCocoapodsFrameworks(project)
-                log.info(
-                    "[uxcam-kmp] wired link-only UXCam ${UXCamVersions.UXCAM_IOS} CocoaPod",
-                )
-            }
+            kotlin.warnOnDynamicAppleFrameworks(project)
 
             installComposeHelpersWhenDetected(project, ext) {
                 kotlin.sourceSets.getByName("commonMain").dependencies {
@@ -130,8 +108,10 @@ class UXCamKmpPlugin : Plugin<Project> {
                 if (ext.exportToIosFrameworks.get()) {
                     kotlin.exportUXCamKmpFromAppleFrameworks(ext.libraryVersion.get())
                 }
-                if (ext.iosLinkReminder.get() && !pm.hasPlugin(COCOAPODS_PLUGIN_ID)) {
-                    kotlin.remindAboutIosAppLink(project)
+                val usesCocoapods = pm.hasPlugin(COCOAPODS_PLUGIN_ID)
+                if (usesCocoapods) kotlin.warnOnDeclaredUXCamPod(project)
+                if (ext.iosLinkReminder.get()) {
+                    kotlin.remindAboutIosAppLink(project, usesCocoapods)
                 }
             }
         }
@@ -196,19 +176,47 @@ internal fun KotlinMultiplatformExtension.exportUXCamKmpFromAppleFrameworks(vers
         }
 }
 
+private fun KotlinMultiplatformExtension.hasIosTarget(): Boolean =
+    targets.withType(KotlinNativeTarget::class.java).any { it.konanTarget.family == Family.IOS }
+
 /**
- * On the SwiftPM path (iOS targets, no CocoaPods) the KMP framework leaves the native UXCam
- * symbols for the final Xcode app link; forgetting to add the package fails late with raw
- * linker errors. Remind early instead.
+ * The KMP framework leaves the native UXCam symbols for the final Xcode app link; forgetting to
+ * add the Swift package fails late with raw linker errors. Remind early instead. Kotlin CocoaPods
+ * builds get a warning: earlier releases added a `UXCam` pod for them, and that no longer happens.
  */
-internal fun KotlinMultiplatformExtension.remindAboutIosAppLink(project: Project) {
-    val hasIosTarget = targets.withType(KotlinNativeTarget::class.java)
-        .any { it.konanTarget.family == Family.IOS }
-    if (!hasIosTarget) return
-    project.logger.lifecycle(
-        "[uxcam-kmp] ${project.path}: iOS app link — add the native UXCam SDK to the iOS app in " +
-            "Xcode via SwiftPM: https://github.com/uxcam/uxcam-ios (version ${UXCamVersions.UXCAM_IOS}). " +
-            "(Using CocoaPods or already added? Silence with uxcamKmp { iosLinkReminder.set(false) })",
+internal fun KotlinMultiplatformExtension.remindAboutIosAppLink(
+    project: Project,
+    usesCocoapods: Boolean,
+) {
+    if (!hasIosTarget()) return
+    val spmHint = "add the native UXCam SDK to the iOS app target in Xcode via Swift Package " +
+        "Manager: https://github.com/uxcam/uxcam-ios (version ${UXCamVersions.UXCAM_IOS}, " +
+        "iOS ${UXCamIosSdk.MIN_IOS_DEPLOYMENT_TARGET}+)"
+    val silence = "Already added? Silence with uxcamKmp { iosLinkReminder.set(false) }"
+    if (usesCocoapods) {
+        project.logger.warn(
+            "[uxcam-kmp] ${project.path}: the UXCam plugin no longer adds a UXCam CocoaPod " +
+                "(CocoaPods support ended with uxcam-kmp ${UXCamIosSdk.LAST_COCOAPODS_RELEASE}). " +
+                "Keep this Kotlin framework static and $spmHint. $silence",
+        )
+    } else {
+        project.logger.lifecycle("[uxcam-kmp] ${project.path}: iOS app link — $spmHint. $silence")
+    }
+}
+
+/**
+ * A `pod("UXCam")` declared by the consumer still pulls the SDK from CocoaPods trunk; together
+ * with the Swift package that links two SDK copies with separate state.
+ */
+internal fun KotlinMultiplatformExtension.warnOnDeclaredUXCamPod(project: Project) {
+    val cocoapods = (this as ExtensionAware).extensions.findByType(CocoapodsExtension::class.java)
+        ?: return
+    if (cocoapods.pods.findByName(UXCAM_POD_NAME) == null) return
+    project.logger.warn(
+        "[uxcam-kmp] ${project.path}: remove pod(\"$UXCAM_POD_NAME\") from the cocoapods block. " +
+            "UXCam is linked only via Swift Package Manager " +
+            "(https://github.com/uxcam/uxcam-ios ${UXCamVersions.UXCAM_IOS}); keeping the pod " +
+            "links a second copy of the SDK.",
     )
 }
 
@@ -233,34 +241,22 @@ internal fun Project.verifyKotlinVersion() {
 }
 
 /**
- * A dynamic CocoaPods framework absorbs UXCam's static objects while the generated podspec also
- * links the pod into the app. Warn because that creates two SDK copies with separate state.
+ * The native UXCam SDK is linked only at the final Xcode app link (Swift Package Manager), so a
+ * dynamic Kotlin framework cannot resolve UXCam's symbols when it is linked. Warn early.
  */
-internal fun KotlinMultiplatformExtension.warnOnDynamicCocoapodsFrameworks(project: Project) {
+internal fun KotlinMultiplatformExtension.warnOnDynamicAppleFrameworks(project: Project) {
     targets.withType(KotlinNativeTarget::class.java)
-        .matching { it.konanTarget.family.isAppleFamily }
+        .matching { it.konanTarget.family == Family.IOS }
         .configureEach { target ->
             target.binaries.withType(Framework::class.java).configureEach { framework ->
-                if (framework.isStatic) return@configureEach
-                project.logger.warn(
-                    "[uxcam-kmp] '${target.name}:${framework.name}' is dynamic. Use a static " +
-                        "Kotlin framework so CocoaPods resolves UXCam exactly once at the app link.",
-                )
+                project.whenEvaluated {
+                    if (framework.isStatic) return@whenEvaluated
+                    project.logger.warn(
+                        "[uxcam-kmp] '${target.name}:${framework.name}' is dynamic. Use a static " +
+                            "Kotlin framework (isStatic = true): UXCam is linked by the iOS app " +
+                            "via Swift Package Manager, not into the Kotlin framework.",
+                    )
+                }
             }
-        }
-}
-
-/**
- * CocoaPods links UXCam's static Swift SDK while producing native test and dynamic framework
- * binaries, so Kotlin/Native must be able to find the toolchain's Swift compatibility libraries.
- */
-internal fun KotlinMultiplatformExtension.addSwiftCompatLibrarySearchPath(project: Project) {
-    targets.withType(KotlinNativeTarget::class.java)
-        .matching { it.konanTarget.family.isAppleFamily }
-        .configureEach { target ->
-            val opts = SwiftRuntimeLibraries.linkerOpts(project, target.targetName)
-            if (opts.isEmpty()) return@configureEach
-            target.binaries.withType(Framework::class.java).configureEach { it.linkerOpts(opts) }
-            target.binaries.withType(TestExecutable::class.java).configureEach { it.linkerOpts(opts) }
         }
 }
