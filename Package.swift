@@ -6,8 +6,8 @@ import PackageDescription
 // both values so the tagged manifest matches the exact asset. Do not edit them by hand.
 // On main the version stays at this unreleased placeholder. The release workflow stamps the
 // real version and checksum into the immutable release-tag commit.
-let version = "0.0.0-unreleased"
-let checksum = "ace77ffccdfd5bd7a34d729b835871c5e101e2450d87ff350e9ca23eeca5b3c9"
+let version = "1.0.2"
+let checksum = "2f91fee406424a16417686bf6591c7786391b73b1aca571b995fd19f569dc00d"
 
 let package = Package(
     name: "UXCamKMP",
