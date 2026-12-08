@@ -19,7 +19,7 @@
 name: Release
 
 on:
-  pull_request_target:
+  pull_request:
     types: [closed]
     branches: [main]
   workflow_dispatch:
@@ -62,7 +62,7 @@ jobs:
           HEAD_BRANCH: ${{ github.event.pull_request.head.ref }}
           INPUT_VERSION: ${{ inputs.version }}
         run: |
-          if [[ "$GITHUB_EVENT_NAME" == "pull_request_target" ]]; then
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
             version="${HEAD_BRANCH#release/}"
             publish_only=false
           else
