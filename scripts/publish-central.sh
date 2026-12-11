@@ -74,7 +74,10 @@ fi
 
 mkdir -p "$BUNDLE_DIR"
 rm -f "$BUNDLE"
-( cd "$STAGING" && zip -qry "$BUNDLE" com )
+# Gradle also writes checksums for the .asc signatures. Central doesn't require them, so leave
+# them out to keep the number of published files down.
+( cd "$STAGING" && zip -qry "$BUNDLE" com \
+    -x '*.asc.md5' '*.asc.sha1' '*.asc.sha256' '*.asc.sha512' )
 echo "==> Bundle: $BUNDLE ($(wc -c < "$BUNDLE" | tr -d ' ') bytes, \
 $(find "$STAGING/com/uxcam" -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' ') artifacts)"
 
