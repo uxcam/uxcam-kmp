@@ -33,7 +33,7 @@ jobs:
           java-version: "17"
 
       - name: Unit tests (uxcam-kmp, uxcam-compose)
-        run: ./gradlew jvmTest
+        run: ./gradlew :uxcam-kmp:testDebugUnitTest :uxcam-compose:testDebugUnitTest
 
       - name: Gradle plugin tests
         run: ./gradlew -p gradle-plugin test
