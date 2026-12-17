@@ -24,7 +24,7 @@ For multi-module projects, declare the Kotlin and Android plugins once in the ro
 The native UXCam iOS SDK is linked by the final iOS application through **Swift Package
 Manager** only:
 
-1. In Xcode, add the package `https://github.com/uxcam/uxcam-ios` (version `3.12.0`) to the iOS
+1. In Xcode, add the package `https://github.com/uxcam/uxcam-ios` (version `3.13.1`) to the iOS
    app target.
 2. Build the shared Kotlin framework as a static framework (`isStatic = true`). UXCam is linked by
    the app, not into the Kotlin framework.
@@ -34,7 +34,7 @@ The iOS app needs a deployment target of iOS 15.0 or later.
 ### CocoaPods support removed
 
 `2.0.0` removes CocoaPods support for the UXCam iOS SDK. The Gradle plugin no longer adds a
-`UXCam` pod when the shared module uses `kotlin("native.cocoapods")`. **`1.0.1` is the last
+`UXCam` pod when the shared module uses `kotlin("native.cocoapods")`. **`1.0.2` is the last
 version that adds the UXCam CocoaPod.**
 
 When upgrading a Kotlin CocoaPods project from `1.x` to `2.0.0`:
@@ -42,7 +42,7 @@ When upgrading a Kotlin CocoaPods project from `1.x` to `2.0.0`:
 1. Remove any `pod("UXCam")` from the `cocoapods { }` block, and any `pod 'UXCam'` from the iOS
    app's `Podfile`.
 2. Make the Kotlin framework static: `cocoapods { framework { isStatic = true } }`.
-3. Add `https://github.com/uxcam/uxcam-ios` (version `3.12.0`) to the iOS app target in Xcode, then
+3. Add `https://github.com/uxcam/uxcam-ios` (version `3.13.1`) to the iOS app target in Xcode, then
    run `pod install` and rebuild. Your shared module can stay a CocoaPods dependency; only UXCam
    moves to Swift Package Manager.
 

@@ -110,8 +110,9 @@ expect object UXCamKMP {
     // --- Verification ---
 
     /**
-     * Registers callbacks for the SDK's asynchronous app-key verification. Registering again
-     * replaces the previously registered listener on both platforms.
+     * Registers callbacks for the SDK's asynchronous app-key verification. They are called with
+     * the result of every session start, not only the first. Registering again replaces the
+     * previously registered listener on both platforms.
      */
     fun addVerificationListener(onSuccess: () -> Unit, onFailure: (errorMessage: String) -> Unit)
 
