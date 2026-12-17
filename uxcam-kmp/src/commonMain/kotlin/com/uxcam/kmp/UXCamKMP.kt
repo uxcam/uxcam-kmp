@@ -3,9 +3,7 @@ package com.uxcam.kmp
 /**
  * Common, platform-neutral facade over the native UXCam SDKs. Mirrors the developer-facing
  * surface of the native API; each call binds to the platform `actual` at compile time
- * (Android → `com.uxcam.UXCam`, iOS → `UXCam.framework`). On platforms without a native
- * UXCam SDK (desktop/JVM, JS, Wasm, Linux, Windows) every call is a benign no-op, so shared
- * code can use the full surface without platform guards.
+ * (Android → `com.uxcam.UXCam`, iOS → `UXCam.framework`).
  *
  * Listener-based native APIs are exposed as Kotlin lambdas. Per-view occlusion
  * (`android.view.View` / `UIView`) has no common type, so it lives on the platform actuals
