@@ -8,10 +8,9 @@ plugins {
     id("uxcam-publishing")
 }
 
-// Compose occlusion helpers (Modifier.uxcamOcclude) split out of :uxcam-kmp so that:
-//  - non-Compose consumers (SwiftUI + Views apps) never get compose-runtime/ui on their
-//    runtime graph or a forced Compose version bump,
-//  - :uxcam-kmp can declare targets compose-ui is not published for (linux/mingw).
+// Compose occlusion helpers (Modifier.uxcamOcclude) split out of :uxcam-kmp so that non-Compose
+// consumers (SwiftUI + Views apps) never get compose-runtime/ui on their runtime graph or a
+// forced Compose version bump.
 // Same group + version + package (com.uxcam.kmp) as the core wrapper; the Gradle plugin
 // auto-installs this artifact only when a Compose plugin is detected on the consumer.
 group = "com.uxcam"
@@ -26,25 +25,8 @@ kotlin {
     iosArm64()
     iosSimulatorArm64()
     iosX64()
-    jvm()
-    js {
-        browser()
-        nodejs()
-    }
-    @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
-    wasmJs {
-        browser()
-    }
-
-    applyDefaultHierarchyTemplate()
 
     sourceSets {
-        // Targets with no native UXCam SDK bind to the no-op Modifier actual.
-        val noopMain by creating { dependsOn(commonMain.get()) }
-        val jvmMain by getting { dependsOn(noopMain) }
-        val jsMain by getting { dependsOn(noopMain) }
-        val wasmJsMain by getting { dependsOn(noopMain) }
-
         commonMain.dependencies {
             api(project(":uxcam-kmp"))
             implementation(libs.compose.runtime)

@@ -95,7 +95,9 @@ rules are additive until `UXCamKMP.removeOcclusion()` is called.
 
 - Android 24+
 - iOS 15+
-- No-op targets for JVM, JavaScript, WebAssembly, Linux, and Windows
+
+If your module also builds for other platforms, don't apply the plugin. Add
+`com.uxcam:uxcam-kmp` to `androidMain` and `iosMain` instead.
 
 ## Requirements
 
