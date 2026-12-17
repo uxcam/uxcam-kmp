@@ -13,10 +13,6 @@ val uxcamMinKotlin = libs.versions.kotlin.get().split(".").take(2).joinToString(
 
 dependencies {
     compileOnly("org.jetbrains.kotlin:kotlin-gradle-plugin:${libs.versions.kotlin.get()}")
-
-    testImplementation(kotlin("test"))
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("org.jetbrains.kotlin:kotlin-gradle-plugin:${libs.versions.kotlin.get()}")
 }
 
 // Code-generate the version constants the plugin needs (UXCamVersions) from the catalog so
