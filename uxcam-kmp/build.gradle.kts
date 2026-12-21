@@ -138,36 +138,8 @@ kotlin {
         }
     }
 
-    // UXCam ships no native SDK for desktop or web, but consumers with multi-target KMP apps
-    // call the wrapper from commonMain, so these targets must resolve. They bind to the no-op
-    // `noopMain` actuals (wired in sourceSets below) — every call compiles and does nothing.
-    jvm()
-    js {
-        browser()
-        nodejs()
-    }
-    @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
-    wasmJs {
-        browser()
-    }
-    linuxX64()
-    mingwX64()
-
-    // Adding the manual noop dependsOn edges below disables KGP's automatic default hierarchy,
-    // so re-apply it explicitly — otherwise iosMain/androidMain lose their edge to commonMain
-    // and the expect/actual matcher fails.
-    applyDefaultHierarchyTemplate()
-
     sourceSets {
         commonMain { kotlin.srcDir(generateUXCamKmpVersions) }
-
-        // Intermediate no-op source set shared by the targets UXCam has no native SDK for.
-        val noopMain by creating { dependsOn(commonMain.get()) }
-        val jvmMain by getting { dependsOn(noopMain) }
-        val jsMain by getting { dependsOn(noopMain) }
-        val wasmJsMain by getting { dependsOn(noopMain) }
-        val linuxMain by getting { dependsOn(noopMain) }
-        val mingwMain by getting { dependsOn(noopMain) }
 
         androidMain.dependencies {
             api(libs.uxcam.android)

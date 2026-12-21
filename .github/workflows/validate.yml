@@ -32,9 +32,6 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: No-op JVM target compiles (uxcam-kmp, uxcam-compose)
-        run: ./gradlew compileKotlinJvm
-
       - name: iOS cinterop compiles (downloads + checksums the native SDK)
         run: ./gradlew :uxcam-kmp:compileKotlinIosSimulatorArm64
 
