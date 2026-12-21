@@ -17,17 +17,15 @@ local.properties
 .DS_Store
 
 # --- iOS / Xcode ---
-# xcodegen generates these from project.yml / project-e2e.yml — never commit them.
+# xcodegen generates this from project.yml — never commit it.
 iosApp/iosApp.xcodeproj/
-iosApp/iosApp-e2e.xcodeproj/
 iosApp/*.xcworkspace/
 **/xcuserdata/
 **/*.xcuserdatad/
 **/.swiftpm/
 DerivedData/
-# xcodebuild -derivedDataPath output (scripts/build-ios.sh and the e2e run)
+# xcodebuild -derivedDataPath output (scripts/build-ios.sh)
 iosApp/build/
-iosApp/build-e2e/
 
 # --- Swift Package Manager ---
 .build/

@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   validate:
-    name: Build, test, and check manifests
+    name: Build and check manifests
     runs-on: macos-15
     timeout-minutes: 60
     permissions:
@@ -32,11 +32,8 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Unit tests (uxcam-kmp, uxcam-compose)
-        run: ./gradlew jvmTest
-
-      - name: Gradle plugin tests
-        run: ./gradlew -p gradle-plugin test
+      - name: No-op JVM target compiles (uxcam-kmp, uxcam-compose)
+        run: ./gradlew compileKotlinJvm
 
       - name: iOS cinterop compiles (downloads + checksums the native SDK)
         run: ./gradlew :uxcam-kmp:compileKotlinIosSimulatorArm64

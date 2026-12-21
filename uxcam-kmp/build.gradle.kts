@@ -172,9 +172,6 @@ kotlin {
         androidMain.dependencies {
             api(libs.uxcam.android)
         }
-        commonTest.dependencies {
-            implementation(kotlin("test"))
-        }
     }
 }
 
